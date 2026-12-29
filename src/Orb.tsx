@@ -58,7 +58,7 @@ function Trend({ now, before, better }: TrendProps) {
 }
 
 /** Pages of the web app. Mirrors `Page` in src-tauri/src/pages.rs. */
-export type Page = "home" | "recovery" | "sleep" | "strain";
+export type Page = "dashboard" | "recovery" | "sleep" | "strain";
 
 type CircleProps = {
   /** Where it goes, by its class in App.css. */
@@ -179,7 +179,7 @@ export default function Orb({
         score={day.recovery}
         label={error ? "not updating" : title(day)}
         moving={open}
-        onClick={() => onOpenPage("home")}
+        onClick={() => onOpenPage("dashboard")}
       />
     </div>
   );

@@ -10,7 +10,7 @@ const WEB_APP: &str = "https://whoop-web-app-overhaul.vercel.app";
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Page {
-    Home,
+    Dashboard,
     Recovery,
     Sleep,
     Strain,
@@ -18,13 +18,13 @@ pub enum Page {
 
 impl Page {
     fn url(&self) -> String {
-        let path = match self {
-            Self::Home => "",
-            Self::Recovery => "/recovery",
-            Self::Sleep => "/sleep",
-            Self::Strain => "/strain",
+        let name = match self {
+            Self::Dashboard => "dashboard",
+            Self::Recovery => "recovery",
+            Self::Sleep => "sleep",
+            Self::Strain => "strain",
         };
-        format!("{WEB_APP}{path}")
+        format!("{WEB_APP}/{name}")
     }
 }
 
