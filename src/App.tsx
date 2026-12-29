@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import { useEffect, type MouseEvent } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Connect, KeysForm } from "./SetupScreens";
@@ -15,6 +15,15 @@ function drag(event: MouseEvent) {
 
 export default function App() {
   const { setup, setSetup, days, error, clearError, saveKeys, openDashboard, connect } = useWhoop();
+
+  // Only typing needs focus. Win+D gives it to any window left showing that can
+  // take it, and then a second Win+D doesn't bring the others back.
+  useEffect(() => {
+    if (!isTauri()) return;
+    getCurrentWindow()
+      .setFocusable(setup === "keys")
+      .catch(console.error);
+  }, [setup]);
 
   const changeKeys = () => {
     clearError();

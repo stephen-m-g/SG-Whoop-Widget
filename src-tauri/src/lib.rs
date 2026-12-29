@@ -1,8 +1,14 @@
+mod desktop;
 mod login;
 mod whoop;
 
+use std::{
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
+
 use tauri::{
-    Emitter, Manager, PhysicalPosition, WebviewWindow, WindowEvent,
+    AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow, WindowEvent,
     menu::{CheckMenuItem, Menu, MenuItem},
     tray::TrayIconBuilder,
 };
@@ -79,6 +85,21 @@ fn place_first_time(app: &tauri::App, window: &WebviewWindow) -> tauri::Result<(
     Ok(())
 }
 
+/// Shutting Windows down skips the usual save on exit, so save after a drag. A drag
+/// reports many moves, which share a save.
+fn save_position_soon(app: &AppHandle) {
+    static PENDING: AtomicBool = AtomicBool::new(false);
+    if PENDING.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(1));
+        PENDING.store(false, Ordering::Relaxed);
+        let _ = app.save_window_state(StateFlags::POSITION);
+    });
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -104,20 +125,14 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 place_first_time(app, &window)?;
                 window.show()?;
-                // New windows open in front, and the configured `alwaysOnBottom` only
-                // stops later raises, so switch it off and on to send this one back.
-                window.set_always_on_bottom(false)?;
-                window.set_always_on_bottom(true)?;
+                desktop::stay_on(&window)?;
             }
             Ok(())
         })
         .on_window_event(|window, event| match event {
             // Alt+F4 would quit. The tray does that.
             WindowEvent::CloseRequested { api, .. } => api.prevent_close(),
-            // Shutting Windows down skips the usual save on exit, so save after a drag.
-            WindowEvent::Focused(false) => {
-                let _ = window.app_handle().save_window_state(StateFlags::POSITION);
-            }
+            WindowEvent::Moved(_) => save_position_soon(window.app_handle()),
             _ => {}
         })
         .run(tauri::generate_context!())

@@ -33,4 +33,5 @@ icon can refresh now, start it with Windows, disconnect WHOOP, or quit.
 - `src-tauri/src/login.rs` – signing in, and storing the keys and login
 - `src-tauri/src/whoop.rs` – fetching the week from WHOOP's API
 - `src-tauri/src/lib.rs` – the window and tray
+- `src-tauri/src/desktop.rs` – keeping it just above the desktop, even on Win+D
 - `src-tauri/tauri.conf.json` – window size and behaviour
