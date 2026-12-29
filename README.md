@@ -3,8 +3,8 @@
 A small Windows widget that shows your WHOOP recovery, HRV, resting heart rate,
 sleep, strain and calories. It stays out of sight until you press its hotkey.
 
-Press Alt+Shift+W and it slides out from the left edge of the screen; press it again
-and it goes back. Point at the recovery circle to bring out the rest, and click any
+Press Alt+Shift+W and it slides into the top left corner of the screen; press it
+again and it goes back. Point at the recovery circle to bring out the rest, and click any
 circle to open its page in the web app.
 
 ## Setup

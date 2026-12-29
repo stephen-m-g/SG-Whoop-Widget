@@ -76,12 +76,12 @@ p {
   line-height: 14px;
 }
 
-/* Fills the window, whose left edge is the screen's. */
+/* Fills the window, whose top left corner is the screen's. */
 .stage {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   height: 100%;
-  padding-left: 10px;
+  padding: 10px 0 0 10px;
   cursor: default;
 }
 
@@ -135,10 +135,12 @@ p {
 
 .orbs {
   --size: 158px;
+  /* The way the moons fan out: southeast. */
+  --toward: 45deg;
   position: relative;
   width: var(--size);
   height: var(--size);
-  margin-left: 18px;
+  margin: 24px 0 0 24px;
 }
 
 .place {
@@ -216,7 +218,7 @@ p {
 
 /*
  * The moons wait behind the middle of the recovery, which comes after them in the
- * page. They fan out around its right side one after another, from the top, with
+ * page. They fan out around its lower right one after another, from the top, with
  * 10px or so between them all.
  */
 .moon {
@@ -286,8 +288,8 @@ p {
 }
 
 .spread .moon {
-  translate: calc(cos(var(--angle)) * var(--distance))
-    calc(sin(var(--angle)) * var(--distance));
+  translate: calc(cos(var(--toward) + var(--angle)) * var(--distance))
+    calc(sin(var(--toward) + var(--angle)) * var(--distance));
   scale: 1;
   transition:
     translate 460ms cubic-bezier(0.3, 1.35, 0.4, 1) var(--wait, 0ms),
@@ -302,6 +304,8 @@ p {
   width: 155px;
   height: 296px;
   border-radius: 0 148px 148px 0;
+  transform-origin: left;
+  rotate: var(--toward);
   pointer-events: none;
 }
 

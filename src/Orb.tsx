@@ -113,7 +113,7 @@ type OrbProps = {
 
 /**
  * The latest recovery. Pointing at it brings out the rest of the day, fanned out
- * around its right side.
+ * around its lower right.
  */
 export default function Orb({
   day,

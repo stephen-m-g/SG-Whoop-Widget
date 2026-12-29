@@ -34,7 +34,7 @@ pub fn register_hotkey(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>
     Ok(())
 }
 
-/// Shows the window on the left edge of whichever screen the mouse is on.
+/// Shows the window in the top left corner of whichever screen the mouse is on.
 fn show(app: &AppHandle) -> tauri::Result<()> {
     let Some(window) = app.get_webview_window(LABEL) else {
         return Ok(());
@@ -44,13 +44,8 @@ fn show(app: &AppHandle) -> tauri::Result<()> {
     }
     let cursor = app.cursor_position()?;
     if let Some(monitor) = app.monitor_from_point(cursor.x, cursor.y)? {
-        let height = window
-            .outer_size()?
-            .to_logical::<f64>(window.scale_factor()?)
-            .height
-            * monitor.scale_factor();
-        let y = monitor.position().y + (monitor.size().height as i32 - height as i32) / 2;
-        window.set_position(PhysicalPosition::new(monitor.position().x, y))?;
+        let corner = monitor.position();
+        window.set_position(PhysicalPosition::new(corner.x, corner.y))?;
     }
     window.show()
 }
