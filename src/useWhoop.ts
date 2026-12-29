@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
@@ -14,9 +14,12 @@ export type Day = {
   restingBpm: number | null;
   asleepMs: number | null;
   strain: number | null;
+  calories: number | null;
 };
 
 const REFRESH_EVERY = 10 * 60_000;
+/** Opening the pop-up refreshes too, unless the numbers are newer than this. */
+const FRESH_FOR = 60_000;
 
 /** In a browser, /?setup=keys, /?setup=login, /?pending and /?offline preview those states. */
 const demo = new URLSearchParams(location.search);
@@ -41,6 +44,7 @@ function demoWeek(): Day[] {
       restingBpm: pending ? null : 62 - recovery / 9,
       asleepMs: pending ? null : (5.4 + recovery / 36) * 3_600_000,
       strain: pending ? 0.1 : 6 + ((index * 37) % 11) * 1.1,
+      calories: pending ? 610 : 1850 + ((index * 5309) % 1400),
     };
   });
 }
@@ -68,6 +72,9 @@ export function useWhoop() {
     };
   }, []);
 
+  const refresh = useRef(() => {});
+  const refreshIfOld = useCallback(() => refresh.current(), []);
+
   useEffect(() => {
     if (setup !== "ready") return;
     if (!isTauri()) {
@@ -77,7 +84,9 @@ export function useWhoop() {
     }
     let stopped = false;
     // After a failure the last numbers stay up, with the reason beside them.
-    const refresh = () =>
+    let asked = 0;
+    const load = () => {
+      asked = Date.now();
       invoke<Day[]>("week").then(
         (week) => {
           if (stopped) return;
@@ -88,11 +97,16 @@ export function useWhoop() {
           if (!stopped) setError(String(reason));
         },
       );
-    refresh();
-    const timer = setInterval(refresh, REFRESH_EVERY);
-    const subscription = listen("refresh", refresh);
+    };
+    load();
+    refresh.current = () => {
+      if (Date.now() - asked > FRESH_FOR) load();
+    };
+    const timer = setInterval(load, REFRESH_EVERY);
+    const subscription = listen("refresh", load);
     return () => {
       stopped = true;
+      refresh.current = () => {};
       clearInterval(timer);
       subscription.then((unlisten) => unlisten()).catch(console.error);
     };
@@ -129,6 +143,7 @@ export function useWhoop() {
     days,
     error,
     clearError,
+    refresh: refreshIfOld,
     saveKeys,
     openDashboard,
     connect,

@@ -1,0 +1,16 @@
+.states {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 158px);
+  place-content: safe center;
+  gap: 24px;
+  height: 100%;
+  padding: 24px;
+  overflow: auto;
+  background: #f4f4f4;
+}
+
+.states > div {
+  --size: 158px;
+  position: relative;
+  height: var(--size);
+}

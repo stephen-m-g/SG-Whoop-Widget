@@ -59,6 +59,7 @@ struct Cycle {
 #[derive(Deserialize)]
 struct CycleScore {
     strain: f64,
+    kilojoule: f64,
 }
 
 #[derive(Deserialize)]
@@ -94,6 +95,9 @@ struct Stages {
     total_rem_sleep_time_milli: i64,
 }
 
+/// In the kind of calorie that food is labelled with.
+const KILOJOULES_PER_CALORIE: f64 = 4.184;
+
 /// A day as the UI wants it.
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -106,6 +110,7 @@ pub struct Day {
     resting_bpm: Option<f64>,
     asleep_ms: Option<i64>,
     strain: Option<f64>,
+    calories: Option<f64>,
 }
 
 impl Whoop {
@@ -274,7 +279,8 @@ fn combine(cycles: Vec<Cycle>, recoveries: &[Recovery], sleeps: &[Sleep]) -> Vec
                     + stages.total_slow_wave_sleep_time_milli
                     + stages.total_rem_sleep_time_milli
             }),
-            strain: cycle.score.map(|s| s.strain),
+            strain: cycle.score.as_ref().map(|s| s.strain),
+            calories: cycle.score.map(|s| s.kilojoule / KILOJOULES_PER_CALORIE),
         }
     };
     cycles.into_iter().rev().map(day).collect()
@@ -360,7 +366,7 @@ mod tests {
             r#"{"records": [
                 {"id": 2, "start": "2026-12-29T04:00:00.000Z", "score_state": "PENDING_SCORE"},
                 {"id": 1, "start": "2026-12-28T04:00:00.000Z", "end": "2026-12-29T04:00:00.000Z",
-                 "score_state": "SCORED", "score": {"strain": 5.25, "kilojoule": 8288.3,
+                 "score_state": "SCORED", "score": {"strain": 5.25, "kilojoule": 8368.0,
                  "average_heart_rate": 68, "max_heart_rate": 141}}
             ], "next_token": "x"}"#,
         )
@@ -393,6 +399,7 @@ mod tests {
                     resting_bpm: Some(64.0),
                     asleep_ms: Some(6),
                     strain: Some(5.25),
+                    calories: Some(2000.0),
                 },
                 Day {
                     start: "2026-12-29T04:00:00.000Z".into(),
@@ -402,6 +409,7 @@ mod tests {
                     resting_bpm: None,
                     asleep_ms: None,
                     strain: None,
+                    calories: None,
                 },
             ]
         );

@@ -30,12 +30,7 @@ export function KeysForm({ onSave, onOpenDashboard, error }: KeysFormProps) {
 
   return (
     <form className="setup" onSubmit={submit}>
-      <header>
-        <h1>Add your WHOOP keys</h1>
-        <button type="button" className="quiet" onClick={onOpenDashboard}>
-          Open dashboard
-        </button>
-      </header>
+      <h1>Add your WHOOP keys</h1>
       <input
         aria-label="Client ID"
         placeholder="Client ID"
@@ -52,26 +47,24 @@ export function KeysForm({ onSave, onOpenDashboard, error }: KeysFormProps) {
         onChange={(event) => setSecret(event.target.value)}
         autoComplete="off"
       />
-      <div className="actions">
-        <button
-          className="primary"
-          disabled={checking || !id.trim() || !secret.trim()}
-        >
-          {checking ? "Checking…" : "Save keys"}
-        </button>
-        {error ? (
-          <p role="alert">{error}</p>
-        ) : (
-          <button
-            type="button"
-            className="quiet"
-            title={REDIRECT_URI}
-            onClick={copy}
-          >
-            {copied ? "Copied" : "Copy redirect URL"}
-          </button>
-        )}
-      </div>
+      <button
+        className="primary"
+        disabled={checking || !id.trim() || !secret.trim()}
+      >
+        {checking ? "Checking…" : "Save keys"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+      <button type="button" className="quiet" onClick={onOpenDashboard}>
+        Open dashboard
+      </button>
+      <button
+        type="button"
+        className="quiet"
+        title={REDIRECT_URI}
+        onClick={copy}
+      >
+        {copied ? "Copied" : "Copy redirect URL"}
+      </button>
     </form>
   );
 }
@@ -99,14 +92,12 @@ export function Connect({ onConnect, onChangeKeys, error }: ConnectProps) {
           ? "Finish signing in in your browser."
           : (error ?? "Sign in once and your recovery shows up here.")}
       </p>
-      <div className="actions">
-        <button className="primary" onClick={connect} disabled={waiting}>
-          Connect
-        </button>
-        <button className="quiet" onClick={onChangeKeys} disabled={waiting}>
-          Change keys
-        </button>
-      </div>
+      <button className="primary" onClick={connect} disabled={waiting}>
+        Connect
+      </button>
+      <button className="quiet" onClick={onChangeKeys} disabled={waiting}>
+        Change keys
+      </button>
     </div>
   );
 }

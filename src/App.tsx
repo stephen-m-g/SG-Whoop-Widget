@@ -1,55 +1,61 @@
-import { useEffect, type MouseEvent } from "react";
-import { isTauri } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import Orb, { type Page } from "./Orb";
 import { Connect, KeysForm } from "./SetupScreens";
+import { usePopup } from "./usePopup";
 import { useWhoop } from "./useWhoop";
-import { Week } from "./Week";
 import "./App.css";
 
-/** Drags the widget by any part that isn't a control. */
-function drag(event: MouseEvent) {
-  const onControl = (event.target as Element).closest("button, input");
-  if (event.button !== 0 || onControl || !isTauri()) return;
-  getCurrentWindow().startDragging().catch(console.error);
-}
-
 export default function App() {
-  const { setup, setSetup, days, error, clearError, saveKeys, openDashboard, connect } = useWhoop();
-
-  // Only typing needs focus. Win+D gives it to any window left showing that can
-  // take it, and then a second Win+D doesn't bring the others back.
-  useEffect(() => {
-    if (!isTauri()) return;
-    getCurrentWindow()
-      .setFocusable(setup === "keys")
-      .catch(console.error);
-  }, [setup]);
+  const whoop = useWhoop();
+  const { setup, days, error } = whoop;
+  const { open, close } = usePopup(setup, whoop.refresh);
+  const latest = days?.[days.length - 1];
 
   const changeKeys = () => {
-    clearError();
-    setSetup("keys");
+    whoop.clearError();
+    whoop.setSetup("keys");
+  };
+
+  // It stays on top of other windows, so it gets out of the way of the page.
+  const openPage = (page: Page) => {
+    const opened = isTauri() ? invoke("open_page", { page }) : Promise.resolve();
+    opened.then(close, console.error);
   };
 
   return (
-    <main className="card" onMouseDown={drag}>
-      {setup === "keys" ? (
-        <KeysForm
-          onSave={saveKeys}
-          onOpenDashboard={openDashboard}
+    <main className={open ? "stage open" : "stage"} inert={!open}>
+      {setup === "keys" || setup === "login" ? (
+        <div className="pop card">
+          <div className="body">
+            {setup === "keys" ? (
+              <KeysForm
+                onSave={whoop.saveKeys}
+                onOpenDashboard={whoop.openDashboard}
+                error={error}
+              />
+            ) : (
+              <Connect
+                onConnect={whoop.connect}
+                onChangeKeys={changeKeys}
+                error={error}
+              />
+            )}
+          </div>
+        </div>
+      ) : latest ? (
+        <Orb
+          day={latest}
+          before={days?.[days.length - 2]}
+          open={open}
           error={error}
+          onOpenPage={openPage}
         />
-      ) : setup === "login" ? (
-        <Connect
-          onConnect={connect}
-          onChangeKeys={changeKeys}
-          error={error}
-        />
-      ) : days?.length ? (
-        <Week days={days} error={error} />
       ) : (
-        <p className="message">
-          {error ?? (days ? "No WHOOP data yet." : "Loading…")}
-        </p>
+        <div className="pop card">
+          <p className="body message">
+            {error ?? (days ? "No WHOOP data yet." : "Loading…")}
+          </p>
+        </div>
       )}
     </main>
   );

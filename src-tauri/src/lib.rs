@@ -1,21 +1,16 @@
-mod desktop;
 mod login;
+mod pages;
+mod panel;
 mod whoop;
 
-use std::{
-    sync::atomic::{AtomicBool, Ordering},
-    time::Duration,
-};
-
 use tauri::{
-    AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow, WindowEvent,
+    Emitter, Manager, WindowEvent,
     menu::{CheckMenuItem, Menu, MenuItem},
     tray::TrayIconBuilder,
 };
 use tauri_plugin_autostart::ManagerExt;
-use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
-/// The widget has no taskbar button, so the tray is how you manage and quit it.
+/// Nothing shows until the hotkey is pressed, so the tray is how you manage and quit it.
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     let refresh = MenuItem::with_id(app, "refresh", "Refresh now", true, None::<&str>)?;
     let starts = app.autolaunch().is_enabled().unwrap_or(false);
@@ -67,39 +62,6 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Puts the widget in the top right corner, until it has been dragged elsewhere.
-fn place_first_time(app: &tauri::App, window: &WebviewWindow) -> tauri::Result<()> {
-    let saved = app.path().app_config_dir()?.join(app.handle().filename());
-    if saved.exists() {
-        return Ok(());
-    }
-    if let Some(monitor) = window.primary_monitor()? {
-        let area = monitor.work_area();
-        let margin = (24.0 * monitor.scale_factor()) as i32;
-        let right = area.position.x + area.size.width as i32;
-        window.set_position(PhysicalPosition::new(
-            right - window.outer_size()?.width as i32 - margin,
-            area.position.y + margin,
-        ))?;
-    }
-    Ok(())
-}
-
-/// Shutting Windows down skips the usual save on exit, so save after a drag. A drag
-/// reports many moves, which share a save.
-fn save_position_soon(app: &AppHandle) {
-    static PENDING: AtomicBool = AtomicBool::new(false);
-    if PENDING.swap(true, Ordering::Relaxed) {
-        return;
-    }
-    let app = app.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(1));
-        PENDING.store(false, Ordering::Relaxed);
-        let _ = app.save_window_state(StateFlags::POSITION);
-    });
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -107,13 +69,11 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
-        .plugin(
-            tauri_plugin_window_state::Builder::default()
-                .with_state_flags(StateFlags::POSITION)
-                .build(),
-        )
         .manage(whoop::Whoop::new())
         .invoke_handler(tauri::generate_handler![
+            pages::open_page,
+            panel::show_panel,
+            panel::hide_panel,
             whoop::setup,
             whoop::save_keys,
             whoop::open_dashboard,
@@ -122,18 +82,18 @@ pub fn run() {
         ])
         .setup(|app| {
             build_tray(app)?;
-            if let Some(window) = app.get_webview_window("main") {
-                place_first_time(app, &window)?;
-                window.show()?;
-                desktop::stay_on(&window)?;
+            // Another app may own the hotkey; the tray still lets you quit.
+            if let Err(error) = panel::register_hotkey(app.handle()) {
+                eprintln!("could not register the hotkey: {error}");
             }
             Ok(())
         })
-        .on_window_event(|window, event| match event {
-            // Alt+F4 would quit. The tray does that.
-            WindowEvent::CloseRequested { api, .. } => api.prevent_close(),
-            WindowEvent::Moved(_) => save_position_soon(window.app_handle()),
-            _ => {}
+        // Closing the only window, as Alt+F4 does, would quit. Put it away instead.
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .run(tauri::generate_context!())
         .expect("error while running the widget");
