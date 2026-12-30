@@ -1,6 +1,7 @@
 mod login;
 mod pages;
 mod panel;
+mod together;
 mod whoop;
 
 use tauri::{
@@ -74,6 +75,7 @@ pub fn run() {
             pages::open_page,
             panel::show_panel,
             panel::hide_panel,
+            panel::close_widgets,
             whoop::setup,
             whoop::save_keys,
             whoop::open_dashboard,
@@ -86,14 +88,17 @@ pub fn run() {
             if let Err(error) = panel::register_hotkey(app.handle()) {
                 eprintln!("could not register the hotkey: {error}");
             }
+            panel::join_widgets(app.handle())?;
             Ok(())
         })
         // Closing the only window, as Alt+F4 does, would quit. Put it away instead.
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _ = window.hide();
             }
+            WindowEvent::Focused(false) => together::left(),
+            _ => {}
         })
         .run(tauri::generate_context!())
         .expect("error while running the widget");

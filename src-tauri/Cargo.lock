@@ -4291,7 +4291,7 @@ dependencies = [
 
 [[package]]
 name = "whoop-widget"
-version = "0.3.3"
+version = "0.4.0"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.4.4",
@@ -4306,6 +4306,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tokio",
+ "windows",
 ]
 
 [[package]]

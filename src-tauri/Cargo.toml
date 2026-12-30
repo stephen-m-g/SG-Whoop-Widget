@@ -1,6 +1,6 @@
 [package]
 name = "whoop-widget"
-version = "0.3.3"
+version = "0.4.0"
 description = "A desktop widget for WHOOP recovery data"
 edition = "2024"
 
@@ -23,6 +23,12 @@ getrandom = "0.4"
 keyring = { version = "3", features = ["windows-native"] }
 reqwest = { version = "0.13", default-features = false, features = ["form", "json", "native-tls", "query"] }
 tokio = { version = "1", features = ["macros"] }
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }
 
 [dev-dependencies]
 serde_json = "1"

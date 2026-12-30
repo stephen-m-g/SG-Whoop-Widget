@@ -8,7 +8,7 @@ import "./App.css";
 export default function App() {
   const whoop = useWhoop();
   const { setup, days, error } = whoop;
-  const { open, close } = usePopup(setup, whoop.refresh);
+  const { open, close, closeAll } = usePopup(setup, whoop.refresh);
   const latest = days?.[days.length - 1];
 
   const changeKeys = () => {
@@ -23,7 +23,16 @@ export default function App() {
   };
 
   return (
-    <main className={open ? "stage open" : "stage"} inert={!open}>
+    <main
+      className={open ? "stage open" : "stage"}
+      inert={!open}
+      // The window is bigger than the shapes in it, so its empty parts count as away.
+      onPointerDown={({ target }) => {
+        if (target instanceof Element && !target.closest(".circle, .card")) {
+          closeAll();
+        }
+      }}
+    >
       {setup === "keys" || setup === "login" ? (
         <div className="pop card">
           <div className="body">
